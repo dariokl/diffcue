@@ -2,12 +2,12 @@
 
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { ConfigError, loadConfig } from "./config.js";
 import { parseDiffInput } from "./diff.js";
 import { collectGitDiff, GitDiffError } from "./git.js";
 import { buildChecklist } from "./matcher.js";
 import { renderMarkdown } from "./renderer.js";
-import { defaultRules } from "./rules.js";
-import type { GitDiffInput } from "./types.js";
+import type { DiffcueConfig, GitDiffInput } from "./types.js";
 
 const helpText = `diffcue
 
@@ -29,6 +29,7 @@ type CliIo = {
 };
 
 type GitDiffCollector = (range?: string) => Promise<GitDiffInput>;
+type ConfigLoader = () => Promise<DiffcueConfig>;
 
 const consoleIo: CliIo = {
   stdout(message) {
@@ -42,7 +43,8 @@ const consoleIo: CliIo = {
 export const run = async (
   argv: string[],
   io: CliIo = consoleIo,
-  collectDiff: GitDiffCollector = collectGitDiff
+  collectDiff: GitDiffCollector = collectGitDiff,
+  loadProjectConfig: ConfigLoader = loadConfig
 ): Promise<number> => {
   if (argv.includes("--help") || argv.includes("-h")) {
     io.stdout(helpText.trimEnd());
@@ -60,13 +62,19 @@ export const run = async (
   }
 
   try {
+    const config = await loadProjectConfig();
     const input = await collectDiff(argv[0]);
     const diff = parseDiffInput(input);
-    const result = buildChecklist(diff, defaultRules);
+    const result = buildChecklist(diff, config.rules);
     io.stdout(renderMarkdown(result));
     return 0;
   } catch (error: unknown) {
     if (error instanceof GitDiffError) {
+      io.stderr(error.message);
+      return 1;
+    }
+
+    if (error instanceof ConfigError) {
       io.stderr(error.message);
       return 1;
     }

@@ -32,6 +32,24 @@ Run commands from inside a git repository. Git failures are reported on stderr w
 
 Untracked files are included in the no-range file list so new files can still trigger path-based review cues in later phases. Range mode only reports files from the requested git range.
 
+## Configuration
+
+By default, `diffcue` uses built-in review cue rules. Add `.diffcue.yml` to the current working directory to use project-specific rules instead:
+
+```yml
+rules:
+  - id: custom_auth
+    title: Custom auth
+    paths:
+      - "src/auth/**"
+    terms:
+      - token
+    checklist:
+      - Check token handling
+```
+
+Each rule requires `id`, `title`, `paths`, `terms`, and `checklist`. Invalid config is reported on stderr with a non-zero exit code.
+
 ## Development
 
 Install dependencies:

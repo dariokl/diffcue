@@ -26,6 +26,10 @@ export type Rule = {
   checklist: string[];
 };
 
+export type DiffcueConfig = {
+  rules: Rule[];
+};
+
 export type MatchedRule = {
   rule: Rule;
   matchedBy: Array<"path" | "term">;

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { ConfigError } from "../src/config";
 import { GitDiffError } from "../src/git";
 import { run } from "../src/index";
-import type { GitDiffInput } from "../src/types";
+import { defaultRules } from "../src/rules";
+import type { DiffcueConfig, GitDiffInput } from "../src/types";
 
 type CollectCall = {
   range?: string;
@@ -15,7 +17,8 @@ const emptyInput = (range?: string): GitDiffInput => ({
 
 const runCli = async (
   args: string[],
-  collectDiff = async (range?: string): Promise<GitDiffInput> => emptyInput(range)
+  collectDiff = async (range?: string): Promise<GitDiffInput> => emptyInput(range),
+  loadConfig = async (): Promise<DiffcueConfig> => ({ rules: defaultRules })
 ) => {
   const stdout: string[] = [];
   const stderr: string[] = [];
@@ -29,7 +32,8 @@ const runCli = async (
         stderr.push(message);
       }
     },
-    collectDiff
+    collectDiff,
+    loadConfig
   );
 
   return {
@@ -92,6 +96,41 @@ describe("cli", () => {
     expect(stdout).toContain("- `src/session.ts`");
   });
 
+  it("uses project config rules when present", async () => {
+    const { code, stdout, stderr } = await runCli(
+      [],
+      async (range) => ({
+        range,
+        changedPaths: ["src/billing.ts"],
+        unifiedDiff: [
+          "diff --git a/src/billing.ts b/src/billing.ts",
+          "--- a/src/billing.ts",
+          "+++ b/src/billing.ts",
+          "@@ -1 +1 @@",
+          "-const value = oldValue;",
+          "+const value = newValue;"
+        ].join("\n")
+      }),
+      async () => ({
+        rules: [
+          {
+            id: "custom_billing",
+            title: "Custom billing",
+            paths: ["src/billing.ts"],
+            terms: [],
+            checklist: ["Check the billing path"]
+          }
+        ]
+      })
+    );
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout).toContain("- Custom billing");
+    expect(stdout).toContain("- [ ] Check the billing path");
+    expect(stdout).not.toContain("- Payments / billing");
+  });
+
   it("passes a single range to git diff collection", async () => {
     const calls: CollectCall[] = [];
     const { code, stdout, stderr } = await runCli(["main...HEAD"], async (range) => {
@@ -113,5 +152,19 @@ describe("cli", () => {
     expect(code).toBe(1);
     expect(stdout).toBe("");
     expect(stderr).toBe("diffcue must be run inside a git repository.");
+  });
+
+  it("prints config failures to stderr", async () => {
+    const { code, stdout, stderr } = await runCli(
+      [],
+      async () => emptyInput(),
+      async () => {
+        throw new ConfigError("rules[0].paths must be an array of strings.");
+      }
+    );
+
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toBe("rules[0].paths must be an array of strings.");
   });
 });
