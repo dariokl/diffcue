@@ -1,0 +1,32 @@
+{
+  "name": "diffcue",
+  "version": "0.0.0",
+  "description": "Turn a git diff into review cues for humans.",
+  "type": "module",
+  "bin": {
+    "diffcue": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": [
+    "git",
+    "diff",
+    "review",
+    "cli"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.8"
+  }
+}
