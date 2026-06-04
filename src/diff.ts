@@ -5,7 +5,7 @@ const createChangedFile = (path: string): ChangedFile => ({
   addedLines: [],
   removedLines: [],
   additions: 0,
-  deletions: 0
+  deletions: 0,
 });
 
 const parseDiffHeaderPath = (line: string): string | undefined => {
@@ -25,7 +25,8 @@ export const parseDiffInput = (input: GitDiffInput): DiffInfo => {
     const headerPath = parseDiffHeaderPath(line);
 
     if (headerPath) {
-      currentFile = filesByPath.get(headerPath) ?? createChangedFile(headerPath);
+      currentFile =
+        filesByPath.get(headerPath) ?? createChangedFile(headerPath);
       filesByPath.set(headerPath, currentFile);
       continue;
     }
@@ -51,6 +52,6 @@ export const parseDiffInput = (input: GitDiffInput): DiffInfo => {
   return {
     files,
     totalAdditions: files.reduce((total, file) => total + file.additions, 0),
-    totalDeletions: files.reduce((total, file) => total + file.deletions, 0)
+    totalDeletions: files.reduce((total, file) => total + file.deletions, 0),
   };
 };

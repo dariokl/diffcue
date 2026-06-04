@@ -56,7 +56,7 @@ export const renderMarkdown = (result: ChecklistResult): string => {
   const focusFiles = highestRiskFiles(result);
 
   if (focusFiles.length > 0) {
-    lines.push("## Review focus", "", "Highest-risk files:", "", ...focusFiles.map((file) => `- \`${file}\``));
+    lines.push("## Review focus", "", "Focus files:", "", ...focusFiles.map((file) => `- \`${file}\``));
   }
 
   return lines.join("\n").trimEnd();
