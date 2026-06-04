@@ -84,7 +84,10 @@ export const buildChecklist = (diff: DiffInfo, rules: Rule[]): ChecklistResult =
 
     if (matchedBy.length > 0) {
       matchedRules.push({
-        rule,
+        rule: {
+          ...rule,
+          checklist: unique(rule.checklist)
+        },
         matchedBy,
         matchedFiles: unique([...pathMatchesForRule, ...termMatchesForRule]).sort()
       });
