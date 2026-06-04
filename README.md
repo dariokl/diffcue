@@ -4,7 +4,7 @@ Turn a git diff into review cues for humans.
 
 `diffcue` is intended to be a small CLI tool that turns changed code into a Markdown checklist for pull request reviewers.
 
-The current CLI collects changed file paths and unified diff text from git, then prints a temporary Markdown summary. Later phases will parse that diff and render reviewer checklist cues.
+The current CLI collects changed file paths and unified diff text from git, matches built-in review cue rules, and prints a Markdown checklist.
 
 ## Usage
 
@@ -14,17 +14,19 @@ Print help:
 diffcue --help
 ```
 
-Collect local workspace diff input, including unstaged, staged, and untracked file paths:
+Generate a checklist for local workspace changes, including unstaged, staged, and untracked file paths:
 
 ```sh
 diffcue
 ```
 
-Collect committed diff input for a single git range:
+Generate a checklist for a single git range:
 
 ```sh
 diffcue main...HEAD
 ```
+
+The checklist includes matched changed areas, review items, matched files, review focus, and size warnings for large diffs.
 
 Run commands from inside a git repository. Git failures are reported on stderr with a non-zero exit code.
 

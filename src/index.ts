@@ -2,7 +2,11 @@
 
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parseDiffInput } from "./diff.js";
 import { collectGitDiff, GitDiffError } from "./git.js";
+import { buildChecklist } from "./matcher.js";
+import { renderMarkdown } from "./renderer.js";
+import { defaultRules } from "./rules.js";
 import type { GitDiffInput } from "./types.js";
 
 const helpText = `diffcue
@@ -16,7 +20,7 @@ Examples:
   diffcue
   diffcue main...HEAD
 
-Collects changed file paths and unified git diff input.
+Prints a Markdown checklist for human PR reviewers.
 `;
 
 type CliIo = {
@@ -33,25 +37,6 @@ const consoleIo: CliIo = {
   stderr(message) {
     console.error(message);
   }
-};
-
-const renderGitDiffSummary = (input: GitDiffInput): string => {
-  const diffLineCount = input.unifiedDiff.length === 0 ? 0 : input.unifiedDiff.split(/\r?\n/).length;
-  const lines = [
-    "# diffcue",
-    "",
-    "Git diff input collected.",
-    "",
-    `Range: ${input.range ?? "working tree"}`,
-    `Changed files: ${input.changedPaths.length}`,
-    `Unified diff lines: ${diffLineCount}`
-  ];
-
-  if (input.changedPaths.length > 0) {
-    lines.push("", "## Changed files", "", ...input.changedPaths.map((path) => `- ${path}`));
-  }
-
-  return lines.join("\n");
 };
 
 export const run = async (
@@ -76,7 +61,9 @@ export const run = async (
 
   try {
     const input = await collectDiff(argv[0]);
-    io.stdout(renderGitDiffSummary(input));
+    const diff = parseDiffInput(input);
+    const result = buildChecklist(diff, defaultRules);
+    io.stdout(renderMarkdown(result));
     return 0;
   } catch (error: unknown) {
     if (error instanceof GitDiffError) {

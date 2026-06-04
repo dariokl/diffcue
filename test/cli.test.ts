@@ -71,17 +71,25 @@ describe("cli", () => {
       calls.push({ range });
       return {
         range,
-        changedPaths: ["src/index.ts"],
-        unifiedDiff: "diff --git a/src/index.ts b/src/index.ts\n+change"
+        changedPaths: ["src/session.ts"],
+        unifiedDiff: [
+          "diff --git a/src/session.ts b/src/session.ts",
+          "--- a/src/session.ts",
+          "+++ b/src/session.ts",
+          "@@ -1 +1 @@",
+          "-const token = oldToken;",
+          "+const token = newToken;"
+        ].join("\n")
       };
     });
 
     expect(code).toBe(0);
     expect(stderr).toBe("");
     expect(calls).toEqual([{ range: undefined }]);
-    expect(stdout).toContain("Range: working tree");
-    expect(stdout).toContain("Changed files: 1");
-    expect(stdout).toContain("- src/index.ts");
+    expect(stdout).toContain("# PR Review Checklist");
+    expect(stdout).toContain("- Auth / sessions");
+    expect(stdout).toContain("- [ ] Test valid login still works");
+    expect(stdout).toContain("- `src/session.ts`");
   });
 
   it("passes a single range to git diff collection", async () => {
@@ -94,7 +102,7 @@ describe("cli", () => {
     expect(code).toBe(0);
     expect(stderr).toBe("");
     expect(calls).toEqual([{ range: "main...HEAD" }]);
-    expect(stdout).toContain("Range: main...HEAD");
+    expect(stdout).toContain("# PR Review Checklist");
   });
 
   it("prints git collection failures to stderr", async () => {
