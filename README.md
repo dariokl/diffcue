@@ -4,7 +4,7 @@ Turn a git diff into review cues for humans.
 
 `diffcue` is intended to be a small CLI tool that turns changed code into a Markdown checklist for pull request reviewers.
 
-Phase one provides the TypeScript CLI skeleton, package entry point, argument validation, and tests. Git diff processing is not implemented yet.
+The current CLI collects changed file paths and unified diff text from git, then prints a temporary Markdown summary. Later phases will parse that diff and render reviewer checklist cues.
 
 ## Usage
 
@@ -14,19 +14,21 @@ Print help:
 diffcue --help
 ```
 
-Run the current skeleton:
+Collect local workspace diff input, including unstaged, staged, and untracked file paths:
 
 ```sh
 diffcue
 ```
 
-Pass a single git range placeholder:
+Collect committed diff input for a single git range:
 
 ```sh
 diffcue main...HEAD
 ```
 
-The current command prints a placeholder message. Future phases will replace that with generated checklist Markdown.
+Run commands from inside a git repository. Git failures are reported on stderr with a non-zero exit code.
+
+Untracked files are included in the no-range file list so new files can still trigger path-based review cues in later phases. Range mode only reports files from the requested git range.
 
 ## Development
 
