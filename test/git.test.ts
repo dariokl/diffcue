@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { collectGitDiff } from "../src/git";
+import { collectGitDiff } from "../src/git.js";
 
 const runGit = (cwd: string, args: string[]): string =>
   execFileSync("git", args, {

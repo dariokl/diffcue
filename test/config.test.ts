@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ConfigError, loadConfig } from "../src/config";
-import { defaultRules } from "../src/rules";
+import { ConfigError, loadConfig } from "../src/config.js";
+import { defaultRules } from "../src/rules.js";
 
 const createTempDir = (): string => mkdtempSync(join(tmpdir(), "diffcue-config-"));
 

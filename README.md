@@ -14,6 +14,12 @@ Print help:
 diffcue --help
 ```
 
+Print version:
+
+```sh
+diffcue --version
+```
+
 Generate a checklist for local workspace changes, including unstaged, staged, and untracked file paths:
 
 ```sh
@@ -24,6 +30,12 @@ Generate a checklist for a single git range:
 
 ```sh
 diffcue main...HEAD
+```
+
+Write the checklist to a file:
+
+```sh
+diffcue main...HEAD --output checklist.md
 ```
 
 The checklist includes matched changed areas, review items, matched files, review focus, and size warnings for large diffs.
@@ -52,6 +64,8 @@ Each rule requires `id`, `title`, `paths`, `terms`, and `checklist`. Invalid con
 
 ## Development
 
+Requires Node.js 22 or newer.
+
 Install dependencies:
 
 ```sh
@@ -68,6 +82,12 @@ Run tests:
 
 ```sh
 npm test
+```
+
+Typecheck source and tests:
+
+```sh
+npm run typecheck
 ```
 
 ## Scope

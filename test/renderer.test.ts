@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { renderMarkdown } from "../src/renderer";
-import type { ChecklistResult } from "../src/types";
+import { renderMarkdown } from "../src/renderer.js";
+import type { ChecklistResult } from "../src/types.js";
 
 const emptyDiff: ChecklistResult["diff"] = {
   files: [],

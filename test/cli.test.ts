@@ -1,9 +1,12 @@
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ConfigError } from "../src/config";
-import { GitDiffError } from "../src/git";
-import { run } from "../src/index";
-import { defaultRules } from "../src/rules";
-import type { DiffcueConfig, GitDiffInput } from "../src/types";
+import { ConfigError } from "../src/config.js";
+import { GitDiffError } from "../src/git.js";
+import { run } from "../src/index.js";
+import { defaultRules } from "../src/rules.js";
+import type { DiffcueConfig, GitDiffInput } from "../src/types.js";
 
 type CollectCall = {
   range?: string;
@@ -18,7 +21,8 @@ const emptyInput = (range?: string): GitDiffInput => ({
 const runCli = async (
   args: string[],
   collectDiff = async (range?: string): Promise<GitDiffInput> => emptyInput(range),
-  loadConfig = async (): Promise<DiffcueConfig> => ({ rules: defaultRules })
+  loadConfig = async (): Promise<DiffcueConfig> => ({ rules: defaultRules }),
+  writeOutput = async (): Promise<void> => undefined
 ) => {
   const stdout: string[] = [];
   const stderr: string[] = [];
@@ -33,7 +37,8 @@ const runCli = async (
       }
     },
     collectDiff,
-    loadConfig
+    loadConfig,
+    writeOutput
   );
 
   return {
@@ -50,7 +55,17 @@ describe("cli", () => {
     expect(code).toBe(0);
     expect(stderr).toBe("");
     expect(stdout).toMatch(/Usage:/);
-    expect(stdout).toMatch(/diffcue \[range\]/);
+    expect(stdout).toMatch(/diffcue \[range\] \[--output <file>\]/);
+    expect(stdout).toMatch(/--version/);
+    expect(stdout).toMatch(/--output <file>/);
+  });
+
+  it("prints version", async () => {
+    const { code, stdout, stderr } = await runCli(["--version"]);
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout).toBe("0.1.0");
   });
 
   it("rejects too many range arguments", async () => {
@@ -61,12 +76,28 @@ describe("cli", () => {
     expect(stderr).toMatch(/at most one git range argument/);
   });
 
-  it("rejects unknown options", async () => {
+  it("rejects missing output file paths", async () => {
     const { code, stdout, stderr } = await runCli(["--output"]);
 
     expect(code).toBe(1);
     expect(stdout).toBe("");
-    expect(stderr).toMatch(/Unknown option: --output/);
+    expect(stderr).toBe("--output requires a file path.");
+  });
+
+  it("rejects duplicate output options", async () => {
+    const { code, stdout, stderr } = await runCli(["--output", "one.md", "--output", "two.md"]);
+
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toBe("--output can only be provided once.");
+  });
+
+  it("rejects unknown options", async () => {
+    const { code, stdout, stderr } = await runCli(["--format", "json"]);
+
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toMatch(/Unknown option: --format/);
   });
 
   it("collects working tree diff input when no range is passed", async () => {
@@ -142,6 +173,63 @@ describe("cli", () => {
     expect(stderr).toBe("");
     expect(calls).toEqual([{ range: "main...HEAD" }]);
     expect(stdout).toContain("# PR Review Checklist");
+  });
+
+  it("writes checklist output to a file when --output is provided", async () => {
+    const directoryPath = mkdtempSync(join(tmpdir(), "diffcue-output-"));
+    const outputPath = join(directoryPath, "checklist.md");
+    const calls: CollectCall[] = [];
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    const code = await run(
+      ["main...HEAD", "--output", outputPath],
+      {
+        stdout(message) {
+          stdout.push(message);
+        },
+        stderr(message) {
+          stderr.push(message);
+        }
+      },
+      async (range) => {
+        calls.push({ range });
+        return {
+          range,
+          changedPaths: ["src/session.ts"],
+          unifiedDiff: [
+            "diff --git a/src/session.ts b/src/session.ts",
+            "--- a/src/session.ts",
+            "+++ b/src/session.ts",
+            "@@ -1 +1 @@",
+            "-const token = oldToken;",
+            "+const token = newToken;"
+          ].join("\n")
+        };
+      },
+      async () => ({ rules: defaultRules })
+    );
+
+    expect(code).toBe(0);
+    expect(stdout).toEqual([]);
+    expect(stderr).toEqual([]);
+    expect(calls).toEqual([{ range: "main...HEAD" }]);
+    expect(readFileSync(outputPath, "utf8")).toContain("# PR Review Checklist");
+    expect(readFileSync(outputPath, "utf8")).toContain("- Auth / sessions");
+  });
+
+  it("prints output write failures to stderr", async () => {
+    const { code, stdout, stderr } = await runCli(
+      ["--output", "checklist.md"],
+      async () => emptyInput(),
+      async () => ({ rules: defaultRules }),
+      async () => {
+        throw new Error("permission denied");
+      }
+    );
+
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toBe("Could not write output file: permission denied");
   });
 
   it("prints git collection failures to stderr", async () => {

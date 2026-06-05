@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDiffInput } from "../src/diff";
+import { parseDiffInput } from "../src/diff.js";
 
 describe("parseDiffInput", () => {
   it("parses changed files, added lines, and removed lines", () => {

@@ -47,3 +47,6 @@ temp/
 # Markdown docs
 *.md
 !README.md
+
+# diffcue
+.diffcue.yml

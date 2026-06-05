@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildChecklist } from "../src/matcher";
-import type { DiffInfo, Rule } from "../src/types";
+import { buildChecklist } from "../src/matcher.js";
+import type { DiffInfo, Rule } from "../src/types.js";
 
 const rules: Rule[] = [
   {
